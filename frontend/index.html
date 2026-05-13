@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>OASIS · NetScan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg:      #070b0f;
+  --panel:   #0c1218;
+  --border:  #1a2a35;
+  --border2: #1e3545;
+  --accent:  #00e5ff;
+  --accent2: #00ff9d;
+  --warn:    #ffb300;
+  --danger:  #ff3d5a;
+  --muted:   #4a6070;
+  --text:    #c8dde8;
+  --text2:   #7a99aa;
+  --mono:    'Share Tech Mono', monospace;
+  --head:    'Orbitron', sans-serif;
+  --body:    'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 15px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* grid bg */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Layout ── */
+.shell { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+header {
+  border-bottom: 1px solid var(--border2);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: rgba(12,18,24,0.95);
+  backdrop-filter: blur(8px);
+  position: sticky; top: 0; z-index: 100;
+}
+
+.logo {
+  font-family: var(--head);
+  font-size: 17px;
+  color: var(--accent);
+  letter-spacing: 3px;
+  text-shadow: 0 0 20px rgba(0,229,255,0.5);
+}
+
+.logo span { color: var(--accent2); }
+
+.header-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  border-left: 1px solid var(--border2);
+  padding-left: 18px;
+}
+
+.api-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: background 0.3s;
+}
+.dot.online  { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+.dot.offline { background: var(--danger); }
+
+.main { display: flex; flex: 1; }
+
+.sidebar {
+  width: 200px;
+  border-right: 1px solid var(--border);
+  background: rgba(12,18,24,0.6);
+  padding: 24px 0;
+  flex-shrink: 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 24px;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.nav-item:hover { color: var(--text); background: rgba(0,229,255,0.04); }
+.nav-item.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: rgba(0,229,255,0.06);
+}
+
+.nav-icon { font-size: 16px; opacity: 0.8; }
+
+.content { flex: 1; padding: 28px 32px; overflow-y: auto; }
+
+/* ── Panels ── */
+.panel { display: none; animation: fadeIn 0.25s ease; }
+.panel.active { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── Section header ── */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.section-head h2 {
+  font-family: var(--head);
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--border2), transparent);
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--accent);
+  opacity: 0.25;
+  border-radius: 4px 0 0 4px;
+}
+
+/* ── Form elements ── */
+.form-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field.grow { flex: 1; min-width: 140px; }
+
+label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+input, select {
+  background: #060a0d;
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,229,255,0.1); }
+select option { background: #0c1218; }
+
+/* ── Buttons ── */
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 9px 20px;
+  border: 1px solid var(--accent);
+  background: rgba(0,229,255,0.06);
+  color: var(--accent);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.btn:hover { background: rgba(0,229,255,0.15); box-shadow: 0 0 14px rgba(0,229,255,0.2); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.btn.danger { border-color: var(--danger); background: rgba(255,61,90,0.06); color: var(--danger); }
+.btn.success { border-color: var(--accent2); background: rgba(0,255,157,0.06); color: var(--accent2); }
+.btn.sm { padding: 5px 12px; font-size: 10px; }
+
+/* ── Progress ── */
+.progress-wrap { margin-top: 12px; }
+.progress-label { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 5px; letter-spacing: 1px; }
+.progress-bar { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; box-shadow: 0 0 8px var(--accent); }
+
+/* ── Stats grid ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 14px 16px;
+}
+
+.stat-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 6px; }
+.stat-value { font-family: var(--head); font-size: 26px; color: var(--accent); }
+.stat-value.green { color: var(--accent2); }
+.stat-value.warn  { color: var(--warn); }
+.stat-value.red   { color: var(--danger); }
+
+/* ── Table ── */
+.tbl-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+thead th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border2);
+  text-transform: uppercase;
+}
+
+tbody tr { border-bottom: 1px solid rgba(26,42,53,0.6); transition: background 0.15s; }
+tbody tr:hover { background: rgba(0,229,255,0.03); }
+tbody td { padding: 9px 14px; vertical-align: middle; }
+
+/* ── Badges ── */
+.badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.b-open     { background: rgba(0,255,157,0.1); color: var(--accent2); border: 1px solid rgba(0,255,157,0.25); }
+.b-closed   { background: rgba(74,96,112,0.15); color: var(--muted); border: 1px solid var(--border); }
+.b-filtered { background: rgba(255,179,0,0.1); color: var(--warn); border: 1px solid rgba(255,179,0,0.25); }
+.b-tcp      { background: rgba(0,229,255,0.08); color: var(--accent); border: 1px solid rgba(0,229,255,0.2); }
+.b-udp      { background: rgba(180,100,255,0.1); color: #c084fc; border: 1px solid rgba(180,100,255,0.2); }
+.b-allow    { background: rgba(0,255,157,0.1); color: var(--accent2); border: 1px solid rgba(0,255,157,0.25); }
+.b-deny     { background: rgba(255,61,90,0.1); color: var(--danger); border: 1px solid rgba(255,61,90,0.25); }
+.b-vuln     { background: rgba(255,61,90,0.1); color: var(--danger); border: 1px solid rgba(255,61,90,0.25); }
+
+/* ── Firewall rules list ── */
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(26,42,53,0.6);
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.rule-row:last-child { border-bottom: none; }
+.rule-pri { color: var(--muted); min-width: 30px; font-size: 11px; }
+.rule-val { color: var(--text2); }
+
+/* ── Test result ── */
+.verdict-box {
+  padding: 14px 18px;
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.verdict-allow { background: rgba(0,255,157,0.07); border: 1px solid rgba(0,255,157,0.3); color: var(--accent2); }
+.verdict-deny  { background: rgba(255,61,90,0.07);  border: 1px solid rgba(255,61,90,0.3);  color: var(--danger); }
+
+/* ── Eval log ── */
+.eval-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 0;
+  color: var(--muted);
+}
+.eval-row.hit { color: var(--text); }
+.eval-hit-icon { font-size: 12px; }
+
+/* ── Flow SVG ── */
+.flow-wrap { overflow-x: auto; }
+#flow-svg { width: 100%; height: auto; display: block; }
+
+/* ── Log terminal ── */
+.terminal {
+  background: #040709;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 14px 16px;
+  max-height: 180px;
+  overflow-y: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.log-entry { color: var(--muted); }
+.log-entry.allow { color: var(--accent2); }
+.log-entry.deny  { color: var(--danger); }
+.log-entry::before { content: '> '; color: var(--border2); }
+
+/* ── Empty state ── */
+.empty { color: var(--muted); font-family: var(--mono); font-size: 12px; padding: 10px 0; }
+
+/* ── Error toast ── */
+.error-box {
+  background: rgba(255,61,90,0.08);
+  border: 1px solid rgba(255,61,90,0.3);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 14px;
+  border-radius: 3px;
+  margin-top: 10px;
+}
+
+.warning-box {
+  background: rgba(255,179,0,0.07);
+  border: 1px solid rgba(255,179,0,0.25);
+  color: var(--warn);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 10px 14px;
+  border-radius: 3px;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">OASIS · <span>NETSCAN</span></div>
+    <div class="header-sub">NETWORK SECURITY SCANNER &amp; FIREWALL VISUALIZER</div>
+    <div class="api-status">
+      <div class="dot" id="api-dot"></div>
+      <span id="api-label">CHECKING API...</span>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="nav-item active" onclick="switchTab('scanner')" data-tab="scanner">
+        <span class="nav-icon">◈</span> Scanner
+      </div>
+      <div class="nav-item" onclick="switchTab('firewall')" data-tab="firewall">
+        <span class="nav-icon">⬡</span> Firewall
+      </div>
+      <div class="nav-item" onclick="switchTab('traffic')" data-tab="traffic">
+        <span class="nav-icon">◎</span> Traffic
+      </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ── SCANNER ── -->
+      <div id="panel-scanner" class="panel active">
+        <div class="section-head"><h2>Port Scanner</h2></div>
+
+        <div class="warning-box">
+          ⚠ Only scan hosts you own or have explicit permission to test.<br>
+          Use <strong>scanme.nmap.org</strong> for safe public testing (Nmap's official test host).<br>
+          TCP SYN / UDP scans require the backend to run as <strong>root/sudo</strong>.
+        </div>
+
+        <div class="card">
+          <div class="form-row">
+            <div class="field grow">
+              <label>Target IP / Hostname</label>
+              <input id="target" type="text" value="scanme.nmap.org" placeholder="192.168.1.1 or hostname" />
+            </div>
+            <div class="field">
+              <label>Port Range</label>
+              <input id="port-range" type="text" value="1-1024" style="width:110px" />
+            </div>
+            <div class="field">
+              <label>Scan Type</label>
+              <select id="scan-type" style="width:160px">
+                <option value="full-connect">Full Connect (-sT)</option>
+                <option value="tcp-syn">TCP SYN (-sS) [root]</option>
+                <option value="udp">UDP (-sU) [root]</option>
+                <option value="ping">Ping Sweep (-sn)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn" id="scan-btn" onclick="startScan()">▶ Start Scan</button>
+            </div>
+          </div>
+          <div id="scan-progress" style="display:none">
+            <div class="progress-wrap">
+              <div class="progress-label" id="progress-label">INITIALIZING...</div>
+              <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div id="scan-error"></div>
+        </div>
+
+        <div id="scan-results" style="display:none">
+          <div class="stats-grid">
+            <div class="stat"><div class="stat-label">Target</div><div class="stat-value" style="font-size:14px;font-family:var(--mono)" id="stat-host">—</div></div>
+            <div class="stat"><div class="stat-label">Open</div><div class="stat-value green" id="stat-open">0</div></div>
+            <div class="stat"><div class="stat-label">Filtered</div><div class="stat-value warn" id="stat-filtered">0</div></div>
+            <div class="stat"><div class="stat-label">Closed</div><div class="stat-value" id="stat-closed">0</div></div>
+          </div>
+          <div class="card" style="padding:0">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Port</th>
+                    <th>Proto</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Banner / Version</th>
+                    <th>Vulnerability</th>
+                  </tr>
+                </thead>
+                <tbody id="scan-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FIREWALL ── -->
+      <div id="panel-firewall" class="panel">
+        <div class="section-head"><h2>Firewall Rules</h2></div>
+
+        <div class="card">
+          <div class="form-row">
+            <div class="field" style="width:65px">
+              <label>Priority</label>
+              <input id="fw-pri" type="number" value="1" min="1" max="99" />
+            </div>
+            <div class="field" style="width:90px">
+              <label>Action</label>
+              <select id="fw-action">
+                <option value="allow">Allow</option>
+                <option value="deny">Deny</option>
+              </select>
+            </div>
+            <div class="field grow">
+              <label>Source IP / CIDR</label>
+              <input id="fw-src" type="text" placeholder="any" />
+            </div>
+            <div class="field grow">
+              <label>Dest IP / CIDR</label>
+              <input id="fw-dst" type="text" placeholder="any" />
+            </div>
+            <div class="field" style="width:80px">
+              <label>Port</label>
+              <input id="fw-port" type="text" placeholder="any" />
+            </div>
+            <div class="field" style="width:90px">
+              <label>Protocol</label>
+              <select id="fw-proto">
+                <option value="any">any</option>
+                <option value="TCP">TCP</option>
+                <option value="UDP">UDP</option>
+                <option value="ICMP">ICMP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn success" onclick="addRule()">+ Add Rule</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:1px">ACTIVE RULES <span id="rule-count" style="color:var(--accent)">(0)</span></span>
+            <button class="btn danger sm" onclick="clearRules()">Clear All</button>
+          </div>
+          <div id="rules-list"><div class="empty">No rules defined.</div></div>
+        </div>
+
+        <div class="card">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:14px">TEST PACKET</div>
+          <div class="form-row">
+            <div class="field grow"><label>Source IP</label><input id="test-src" type="text" value="192.168.1.50" /></div>
+            <div class="field grow"><label>Dest IP</label><input id="test-dst" type="text" value="10.0.0.1" /></div>
+            <div class="field" style="width:80px"><label>Port</label><input id="test-port" type="text" value="80" /></div>
+            <div class="field" style="width:90px">
+              <label>Protocol</label>
+              <select id="test-proto">
+                <option>TCP</option><option>UDP</option><option>ICMP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn" onclick="testPacket()">▶ Test</button>
+            </div>
+          </div>
+          <div id="verdict-area"></div>
+        </div>
+      </div>
+
+      <!-- ── TRAFFIC ── -->
+      <div id="panel-traffic" class="panel">
+        <div class="section-head"><h2>Traffic Flow</h2></div>
+
+        <div class="card">
+          <div class="flow-wrap">
+            <svg id="flow-svg" viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0">
+          <div style="padding:12px 16px;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--muted);border-bottom:1px solid var(--border)">SIMULATION LOG</div>
+          <div class="terminal" id="sim-log"><div class="log-entry">Awaiting traffic tests...</div></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+const API = 'http://localhost:8000';
+let rules = [];
+let simLog = [];
+
+// ── API health check ──────────────────────────────────────────────────────────
+async function checkApi() {
+  try {
+    const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(3000) });
+    if (r.ok) {
+      document.getElementById('api-dot').className = 'dot online';
+      document.getElementById('api-label').textContent = 'API ONLINE';
+    } else throw new Error();
+  } catch {
+    document.getElementById('api-dot').className = 'dot offline';
+    document.getElementById('api-label').textContent = 'API OFFLINE';
+  }
+}
+checkApi();
+setInterval(checkApi, 10000);
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+  if (name === 'traffic') renderFlow();
+}
+
+// ── Port Scanner ──────────────────────────────────────────────────────────────
+async function startScan() {
+  const target    = document.getElementById('target').value.trim();
+  const portRange = document.getElementById('port-range').value.trim();
+  const scanType  = document.getElementById('scan-type').value;
+
+  if (!target) return;
+
+  document.getElementById('scan-btn').disabled = true;
+  document.getElementById('scan-progress').style.display = 'block';
+  document.getElementById('scan-results').style.display = 'none';
+  document.getElementById('scan-error').innerHTML = '';
+  animateProgress();
+
+  try {
+    const res = await fetch(`${API}/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target, port_range: portRange, scan_type: scanType }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      showScanError(data.detail || 'Scan failed.');
+      return;
+    }
+
+    renderScanResults(data);
+  } catch (e) {
+    showScanError('Cannot reach API. Is the backend running on localhost:8000?');
+  } finally {
+    document.getElementById('scan-btn').disabled = false;
+    document.getElementById('scan-progress').style.display = 'none';
+    clearInterval(window._progressTimer);
+  }
+}
+
+let _progressPct = 0;
+function animateProgress() {
+  _progressPct = 0;
+  clearInterval(window._progressTimer);
+  window._progressTimer = setInterval(() => {
+    _progressPct = Math.min(_progressPct + Math.random() * 3, 90);
+    document.getElementById('progress-fill').style.width = _progressPct + '%';
+    document.getElementById('progress-label').textContent = `SCANNING... ${Math.round(_progressPct)}%`;
+  }, 400);
+}
+
+function showScanError(msg) {
+  document.getElementById('scan-error').innerHTML = `<div class="error-box">✗ ${msg}</div>`;
+}
+
+function renderScanResults(data) {
+  document.getElementById('scan-results').style.display = 'block';
+  document.getElementById('stat-host').textContent = data.resolved_ip || data.target;
+  document.getElementById('stat-open').textContent = data.summary.open;
+  document.getElementById('stat-filtered').textContent = data.summary.filtered;
+  document.getElementById('stat-closed').textContent = data.summary.closed;
+
+  const tbody = document.getElementById('scan-tbody');
+  tbody.innerHTML = '';
+
+  if (!data.results.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);font-family:var(--mono);font-size:11px;padding:14px">No ports found in range.</td></tr>';
+    return;
+  }
+
+  data.results.forEach(r => {
+    const stClass = r.status === 'open' ? 'b-open' : r.status === 'filtered' ? 'b-filtered' : 'b-closed';
+    const prClass = r.proto === 'UDP' ? 'b-udp' : 'b-tcp';
+    const vulnCell = r.cve
+      ? `<span class="badge b-vuln" title="${r.vuln_note}">${r.cve}</span>`
+      : '<span style="color:var(--border2)">—</span>';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--accent)">${r.port}</td>
+      <td><span class="badge ${prClass}">${r.proto}</span></td>
+      <td style="color:var(--text2)">${r.service}</td>
+      <td><span class="badge ${stClass}">${r.status}</span></td>
+      <td style="color:var(--muted);font-size:11px">${r.banner || '—'}</td>
+      <td>${vulnCell}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Firewall Rules ────────────────────────────────────────────────────────────
+function addRule() {
+  const rule = {
+    priority: parseInt(document.getElementById('fw-pri').value) || 1,
+    action:   document.getElementById('fw-action').value,
+    src:      document.getElementById('fw-src').value.trim()   || 'any',
+    dst:      document.getElementById('fw-dst').value.trim()   || 'any',
+    port:     document.getElementById('fw-port').value.trim()  || 'any',
+    proto:    document.getElementById('fw-proto').value,
+  };
+  rules.push(rule);
+  rules.sort((a, b) => a.priority - b.priority);
+  renderRules();
+  renderFlow();
+  document.getElementById('fw-src').value = '';
+  document.getElementById('fw-dst').value = '';
+  document.getElementById('fw-port').value = '';
+}
+
+function deleteRule(i) {
+  rules.splice(i, 1);
+  renderRules();
+  renderFlow();
+}
+
+function clearRules() {
+  rules = [];
+  renderRules();
+  renderFlow();
+}
+
+function renderRules() {
+  document.getElementById('rule-count').textContent = `(${rules.length})`;
+  const el = document.getElementById('rules-list');
+  if (!rules.length) { el.innerHTML = '<div class="empty">No rules defined.</div>'; return; }
+  el.innerHTML = rules.map((r, i) => `
+    <div class="rule-row">
+      <span class="rule-pri">#${r.priority}</span>
+      <span class="badge ${r.action === 'allow' ? 'b-allow' : 'b-deny'}">${r.action.toUpperCase()}</span>
+      <span style="color:var(--muted);font-size:10px">src</span>
+      <span class="rule-val">${r.src}</span>
+      <span style="color:var(--muted)">→</span>
+      <span style="color:var(--muted);font-size:10px">dst</span>
+      <span class="rule-val">${r.dst}</span>
+      <span class="badge b-tcp">${r.proto}</span>
+      <span style="color:var(--muted);font-size:10px">port</span>
+      <span class="rule-val">${r.port}</span>
+      <button class="btn danger sm" onclick="deleteRule(${i})" style="margin-left:auto">✕</button>
+    </div>`).join('');
+}
+
+// ── Firewall Test (hits backend) ──────────────────────────────────────────────
+async function testPacket() {
+  const src   = document.getElementById('test-src').value.trim();
+  const dst   = document.getElementById('test-dst').value.trim();
+  const port  = document.getElementById('test-port').value.trim();
+  const proto = document.getElementById('test-proto').value;
+
+  const area = document.getElementById('verdict-area');
+  area.innerHTML = '<div class="empty">Testing...</div>';
+
+  try {
+    const res = await fetch(`${API}/firewall/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rules, src_ip: src, dst_ip: dst, port, proto }),
+    });
+    const data = await res.json();
+    renderVerdict(data, src, dst, port, proto);
+  } catch {
+    area.innerHTML = '<div class="error-box">✗ Cannot reach API.</div>';
+  }
+}
+
+function renderVerdict(data, src, dst, port, proto) {
+  const isAllow = data.verdict === 'allow';
+  const vClass  = isAllow ? 'verdict-allow' : 'verdict-deny';
+  const icon    = isAllow ? '✓' : '✗';
+  const ruleInfo = data.default_policy
+    ? '(default policy — no rule matched)'
+    : `(matched rule #${data.matched_rule})`;
+
+  let html = `<div class="verdict-box ${vClass}">
+    <span style="font-size:16px">${icon}</span>
+    <span>${data.verdict.toUpperCase()} — ${src}:${port}/${proto} → ${dst}</span>
+    <span style="font-size:10px;opacity:0.65;margin-left:auto">${ruleInfo}</span>
+  </div>`;
+
+  html += '<div style="font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:8px">RULE EVALUATION CHAIN</div>';
+
+  data.evaluation.forEach(e => {
+    const hit = e.matched;
+    html += `<div class="eval-row ${hit ? 'hit' : ''}">
+      <span class="eval-hit-icon">${hit ? '►' : '·'}</span>
+      <span style="color:var(--muted)">#${e.priority}</span>
+      <span class="badge ${e.action === 'allow' ? 'b-allow' : 'b-deny'}" style="font-size:9px">${e.action.toUpperCase()}</span>
+      <span>src:${e.src} dst:${e.dst} port:${e.port} proto:${e.proto}</span>
+      <span style="margin-left:auto;font-size:10px;color:${hit ? 'var(--accent)' : 'var(--border2)'}">${hit ? 'MATCH' : 'skip'}</span>
+    </div>`;
+  });
+
+  if (!data.evaluation.length) {
+    html += '<div class="eval-row"><span style="color:var(--muted)">No rules — default allow.</span></div>';
+  }
+
+  document.getElementById('verdict-area').innerHTML = html;
+
+  const entry = `[${new Date().toLocaleTimeString()}] ${src}:${port}/${proto} → ${dst}  ${data.verdict.toUpperCase()}${data.matched_rule ? ` rule#${data.matched_rule}` : ' default'}`;
+  simLog.unshift({ text: entry, verdict: data.verdict });
+  if (simLog.length > 30) simLog.pop();
+  renderFlow();
+  renderSimLog();
+}
+
+function renderSimLog() {
+  const el = document.getElementById('sim-log');
+  if (!simLog.length) { el.innerHTML = '<div class="log-entry">Awaiting traffic tests...</div>'; return; }
+  el.innerHTML = simLog.map(e => `<div class="log-entry ${e.verdict}">${e.text}</div>`).join('');
+}
+
+// ── Traffic Flow SVG ──────────────────────────────────────────────────────────
+function renderFlow() {
+  const svg = document.getElementById('flow-svg');
+  const W = 700, H = 280;
+
+  const ac = '#00e5ff', ac2 = '#00ff9d', dn = '#ff3d5a', mu = '#4a6070', bd = '#1a2a35', tx = '#c8dde8';
+
+  function rect(x, y, w, h, fill, stroke, rx = 4) {
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="0.75" rx="${rx}"/>`;
+  }
+  function text(x, y, t, col, sz = 11, anchor = 'middle', weight = 'normal') {
+    return `<text x="${x}" y="${y}" fill="${col}" font-size="${sz}" text-anchor="${anchor}" font-family="'Share Tech Mono',monospace" font-weight="${weight}">${t}</text>`;
+  }
+  function arrow(x1, y1, x2, y2, col = mu, dash = '') {
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.5" marker-end="url(#arrowhead)" stroke-dasharray="${dash}"/>`;
+  }
+
+  let out = `
+    <defs>
+      <marker id="arrowhead" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="${mu}"/>
+      </marker>
+    </defs>
+    <rect width="${W}" height="${H}" fill="#040709" rx="3"/>`;
+
+  // Internet
+  out += rect(20, 110, 100, 60, 'rgba(0,229,255,0.05)', ac);
+  out += text(70, 135, 'INTERNET', ac, 10);
+  out += text(70, 152, 'SOURCE', mu, 9);
+  out += arrow(120, 140, 175, 140, ac);
+
+  // Firewall box
+  out += rect(175, 90, 120, 100, 'rgba(255,179,0,0.05)', '#ffb300');
+  out += text(235, 117, 'FIREWALL', '#ffb300', 10);
+  out += text(235, 133, 'ENGINE', '#ffb300', 9);
+  const rCount = rules.length;
+  out += text(235, 153, `${rCount} rule${rCount !== 1 ? 's' : ''}`, mu, 10);
+  out += text(235, 169, 'active', mu, 9);
+
+  // Allow path
+  out += arrow(295, 130, 355, 130, ac2);
+  out += rect(355, 100, 110, 60, 'rgba(0,255,157,0.05)', ac2);
+  out += text(410, 126, 'ALLOWED', ac2, 10);
+  out += text(410, 142, 'TRAFFIC', mu, 9);
+  out += arrow(465, 130, 520, 130, ac2);
+
+  // Internal net
+  out += rect(520, 100, 110, 60, 'rgba(0,229,255,0.05)', ac);
+  out += text(575, 126, 'INTERNAL', ac, 10);
+  out += text(575, 142, 'NETWORK', mu, 9);
+
+  // Deny path
+  out += arrow(295, 160, 295, 210, dn, '4,2');
+  out += rect(240, 210, 110, 55, 'rgba(255,61,90,0.05)', dn);
+  out += text(295, 234, 'DENIED', dn, 10);
+  out += text(295, 249, 'DROPPED', mu, 9);
+
+  // Rules list on right
+  const rShow = rules.slice(0, 6);
+  if (rShow.length) {
+    out += text(650, 22, 'RULES', mu, 9, 'middle');
+    rShow.forEach((r, i) => {
+      const ry = 28 + i * 36;
+      const col = r.action === 'allow' ? ac2 : dn;
+      const bg  = r.action === 'allow' ? 'rgba(0,255,157,0.07)' : 'rgba(255,61,90,0.07)';
+      const brd = r.action === 'allow' ? 'rgba(0,255,157,0.3)'  : 'rgba(255,61,90,0.3)';
+      out += rect(608, ry, 82, 28, bg, brd, 2);
+      out += text(613, ry + 12, `#${r.priority} ${r.action.toUpperCase()}`, col, 9, 'start');
+      out += text(613, ry + 24, `${r.src}→${r.port}`, mu, 8, 'start');
+    });
+  } else {
+    out += rect(608, 28, 82, 40, 'rgba(74,96,112,0.1)', bd, 2);
+    out += text(649, 46, 'DEFAULT', mu, 9);
+    out += text(649, 60, 'ALLOW', mu, 9);
+  }
+
+  // Recent log entry
+  if (simLog.length) {
+    const last = simLog[0];
+    const lc = last.verdict === 'allow' ? ac2 : dn;
+    out += `<rect x="10" y="${H - 30}" width="${W - 20}" height="20" fill="rgba(0,0,0,0.4)" rx="2"/>`;
+    out += text(18, H - 16, '► ' + last.text.substring(0, 80), lc, 9, 'start');
+  }
+
+  svg.innerHTML = out;
+}
+
+// Init
+renderRules();
+renderFlow();
+</script>
+</body>
+</html>
